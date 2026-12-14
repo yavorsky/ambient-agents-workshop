@@ -312,6 +312,8 @@ html.motion main.enter .rv { animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
 .notes { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; padding: 18px 24px 22px 256px;
   background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--line-strong); max-height: 44vh; overflow: auto; }
 .notes[hidden] { display: none; }
+.notes .app-h { margin-top: 14px; }
+#app-box[hidden] { display: none; }
 .notes h2 { margin: 0 0 8px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .notes ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .notes pre { margin: 0 0 8px; white-space: pre-wrap; font-size: 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -389,7 +391,7 @@ html.motion main.enter .rv { animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
 </div>
 
 <aside class="notes" id="notes" hidden aria-label="Presenter notes">
-  <div><h2>Say</h2><ul id="say"></ul></div>
+  <div><h2>Say</h2><ul id="say"></ul><div id="app-box"><h2 class="app-h">In the app</h2><ul id="app-notes"></ul></div></div>
   <div><h2>Prompt <code id="prompt-file"></code><button id="copy-btn">Copy</button></h2><pre id="prompt">No prompt for this chapter.</pre></div>
 </aside>
 <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -986,12 +988,32 @@ function renderChart() {
   host.replaceChildren(svg);
 }
 
+// Links to the workshop's own pages (the dashboard) reuse one named tab instead of opening a new one each time.
+const DASHBOARD_TAB = 'workshop-dashboard';
+const openDashboard = () => window.open('/dashboard', DASHBOARD_TAB);
+
+// The step's prompt for Claude Code, copied on the presenting laptop (button or P).
+async function copyStepPrompt() {
+  const step = ch().step;
+  if (!step) return say('No prompt for this slide', true);
+  try {
+    const { text } = await req(`/api/stage/prompt?step=${step}`);
+    await navigator.clipboard.writeText(text);
+    say(`Step ${step} prompt copied: paste it into Claude Code`);
+  } catch {
+    say('Copy failed: open notes (N) and copy from there', true);
+  }
+}
+
 function renderActions() {
   const box = $('actions');
-  box.replaceChildren(...(ch().actions ?? []).map(([kind, label, arg]) => {
+  const actions = ch().actions ?? [];
+  const buttons = actions.map(([kind, label, arg]) => {
     if (kind === 'link') {
       const a = document.createElement('a');
-      a.className = 'btn'; a.href = arg; a.target = '_blank'; a.rel = 'noopener'; a.textContent = `${label} ↗`;
+      const own = arg.startsWith('/');
+      a.className = 'btn'; a.href = arg; a.target = own ? DASHBOARD_TAB : '_blank'; a.rel = 'noopener'; a.textContent = `${label} ↗`;
+      if (arg === '/dashboard') a.insertAdjacentHTML('beforeend', '<kbd>D</kbd>');
       return a;
     }
     const b = document.createElement('button');
@@ -1011,7 +1033,16 @@ function renderActions() {
     if (kind === 'reset') b.onclick = () => act(async () => { await agent('reset'); live.pings = []; seen.clear(); renderPhone(); }, 'Reset');
     if (kind === 'clear-scores') b.onclick = () => act(async () => { scores = await req('/api/stage/scores', { clear: true }); renderChart(); }, 'Measurements cleared');
     return b;
-  }));
+  });
+  // A build slide (one that loads a step) also offers that step's prompt, for live coding.
+  if (ch().step && actions.some(([kind]) => kind === 'load')) {
+    const b = document.createElement('button');
+    b.innerHTML = '<span></span><kbd>P</kbd>';
+    b.firstChild.textContent = `Copy step-${ch().step} prompt`;
+    b.onclick = copyStepPrompt;
+    buttons.push(b);
+  }
+  box.replaceChildren(...buttons);
 }
 
 async function act(fn, done) {
@@ -1028,6 +1059,9 @@ function renderChapter() {
   $('points').innerHTML = (c.points ?? []).map((p) => `<li>${p}</li>`).join('');
   $('fig-cap').textContent = c.caption ?? '';
   $('say').innerHTML = c.say.map((x) => `<li>${esc(x)}</li>`).join('');
+  // What to demo in the stage agent's app on this slide (the chat and thread, or :4103).
+  $('app-notes').innerHTML = (c.app ?? []).map((x) => `<li>${esc(x)}</li>`).join('');
+  $('app-box').hidden = !(c.app ?? []).length;
   let part = null;
   $('chapters').replaceChildren(...CHAPTERS.flatMap((x, i) => {
     const items = [];
@@ -1172,12 +1206,25 @@ document.addEventListener('keydown', (e) => {
   else if (key === 'e') runEvals();
   else if (key === 'r') document.querySelector('.embed iframe[src*="embed=race"]')?.contentDocument?.getElementById('race-run')?.click();
   else if (key === 'n') $('notes-btn').click();
+  else if (key === 'p') copyStepPrompt();
+  else if (key === 'd') openDashboard();
 });
 window.addEventListener('hashchange', () => { const i = Number(location.hash.slice(1)); if (Number.isInteger(i)) go(i); });
 
 // /presenter on another screen drives this page and follows it, over a same-origin BroadcastChannel.
 const presenter = new BroadcastChannel('workshop-stage');
-const tellPresenter = () => presenter.postMessage({ type: 'state', chapter, ref: live.ref ?? null, stats: live.stats ?? null });
+// The server keeps the current slide too, so speaker notes on another machine can follow (dashboard/follow.ts).
+let reported = { chapter: -1, ref: null, at: 0 };
+const tellServer = () => {
+  const ref = live.ref ?? null;
+  if (reported.chapter === chapter && reported.ref === ref && Date.now() - reported.at < 5000) return;
+  reported = { chapter, ref, at: Date.now() };
+  fetch('/api/stage/now', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chapter, ref }) }).catch(() => {});
+};
+const tellPresenter = () => {
+  presenter.postMessage({ type: 'state', chapter, ref: live.ref ?? null, stats: live.stats ?? null });
+  tellServer();
+};
 presenter.onmessage = ({ data }) => {
   if (data.type === 'hello') tellPresenter();
   if (data.type === 'go') go(data.chapter);

@@ -1,0 +1,111 @@
+{
+  "minutes": 45,
+  "slides": {
+    "title": {
+      "from": 0,
+      "to": 2,
+      "cue": "Ask: “Who has an agent that runs without being asked? Who trusts it to?” Then the one-line purpose (top of this page)."
+    },
+    "about": {
+      "from": 2,
+      "to": 3,
+      "cue": "Thirty seconds, then move on."
+    },
+    "signals": {
+      "from": 3,
+      "to": 5,
+      "cue": "A chat agent waits for you. An ambient agent listens to events and a clock, and you hear from it only when it needs you."
+    },
+    "wild": {
+      "from": 5,
+      "to": 7,
+      "cue": "Same three questions for every product: what wakes it, where does the work run, how does the result reach you."
+    },
+    "anatomy": {
+      "from": 7,
+      "to": 9,
+      "cue": "The map for the rest of the talk: signals → prefilter → gate → inbox → session → policy → you. Each step adds one box."
+    },
+    "chat": {
+      "from": 9,
+      "to": 11,
+      "cue": "No live code here: Load step-1, ask about open issues, open one tool call."
+    },
+    "tools": {
+      "from": 11,
+      "to": 12,
+      "cue": "Optional, under a minute: a tool is a name, a description, a schema and a function."
+    },
+    "github": {
+      "from": 12,
+      "to": 14,
+      "cue": "Load step-2: signed webhook 202, forged 401. Now ask the room to open issues on github.com/yavorsky/ambient-agents-workshop: the live agent answers them later."
+    },
+    "v0": {
+      "from": 14,
+      "to": 16,
+      "cue": "Load step-3, Storm: 60 runs, 54 at once, 60 pings. “This is most webhook-agent demos.”",
+      "dash": "Open the dashboard ↗ (D). Storm all, sound on: both columns are equally loud. “Same code on both sides. Remember this noise.”"
+    },
+    "evals": {
+      "from": 16,
+      "to": 17,
+      "cue": "Evals 0/6: the to-do list for the rest of the talk."
+    },
+    "gate": {
+      "from": 17,
+      "to": 23,
+      "cue": "The one live code: press Copy step-4 prompt (P) and paste it into Claude Code. Give it 5 minutes at most, then Load step-4. Storm: 28 dropped in code, 15 ignored by the gate.",
+      "dash": "Open the dashboard ↗ (D). Storm all: on the right, dots fall at the filter and the gate while the left still floods. Read one drop reason out loud from the feed.",
+      "prompt": true
+    },
+    "decisions": {
+      "from": 23,
+      "to": 24,
+      "cue": "Run the race for one minute: the decision model answers in about 0.8 s, the LLM in about 2 s."
+    },
+    "inbox": {
+      "from": 24,
+      "to": 27,
+      "cue": "Load step-5, Storm: 6 repeats merged into one problem. CI fails ×3 → one run."
+    },
+    "policy": {
+      "from": 27,
+      "to": 31,
+      "cue": "Load step-6, Storm: 2 pings, 10 held. Click Yes on the “Merge?” ask: the entry updates to “Done, as you approved”.",
+      "dash": "Open the dashboard ↗ (D). Storm all: the right column never has more than 3 workers. Keep the music for Before vs after."
+    },
+    "sessions": {
+      "from": 31,
+      "to": 32,
+      "cue": "One session per signal, one thread for you. One sentence, move on."
+    },
+    "payoff": {
+      "from": 32,
+      "to": 35,
+      "cue": "The comparison moment.",
+      "dash": "Open the dashboard ↗ (D). Storm all, then Solo naive, then Solo stage, five seconds each. Back on the slide: read two rows of the table and show the chart of every step stormed today."
+    },
+    "timers": {
+      "from": 35,
+      "to": 38,
+      "cue": "Load step-7: the 09:00 digest sends what the policy held; a red CI books its own check-back.",
+      "dash": "Open the dashboard ↗ (D). Press +10 min: the check-back fires by itself on the right; the left has none."
+    },
+    "memory": {
+      "from": 38,
+      "to": 40,
+      "cue": "Load step-8: every result leaves a line in Markdown memory, and the chat reads memory instead of the event stream."
+    },
+    "blueprint": {
+      "from": 40,
+      "to": 44,
+      "cue": "First two minutes: open github.com/yavorsky/ambient-agents-workshop/issues and show the live agent’s answers to the room’s issues. Then: “Answer these eight questions for your own agent.”"
+    },
+    "thanks": {
+      "from": 44,
+      "to": 45,
+      "cue": "Repo, slides and prompts are all in one place. Questions."
+    }
+  }
+}

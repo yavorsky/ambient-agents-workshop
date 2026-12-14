@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaker notes · follows the slides</title>
+<style>
+/* A stage-side notes screen for a second machine nobody touches: it follows /stage, and every slide fits
+   one screen. Text shrinks to fit, then the least important sections drop out (data-drop, lowest first). */
+:root {
+  --bg: #13161c; --panel: #1b1f27; --line: #2c323d; --fg: #ebe8e1; --muted: #9aa1ad;
+  --now: #f2b544; --now-soft: #3a2f1a; --dash: #5ccab9; --dash-soft: #17322e; --app: #a9a2f2; --app-soft: #24223d;
+  --skip: #6f7580; --off: #e0795f;
+  --display: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --s: 1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--fg); font: 18px/1.45 var(--body); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 8px 16px; display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
+.brand { font: 600 15px var(--display); margin-right: auto; }
+.brand small { font: 400 12px var(--body); color: var(--muted); margin-left: 8px; }
+.live { font-size: 13px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.live.on { color: var(--dash); border-color: var(--dash); }
+.live.lost { color: var(--off); border-color: var(--off); }
+.clock { font: 500 22px var(--mono); font-variant-numeric: tabular-nums; }
+.pace { font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pace.late { color: var(--now); border-color: var(--now); background: var(--now-soft); }
+
+.wrap { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 16px; padding: 12px 16px; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } aside { display: none; } }
+
+/* The slide: everything inside sizes in em, so --s scales it as a whole. */
+.slide { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .55em; font-size: calc(18px * var(--s)); }
+.meta { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; font-size: .72em; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: .05em .6em; text-transform: none; letter-spacing: 0; }
+.chip.when { color: var(--now); border-color: var(--now); font-variant-numeric: tabular-nums; }
+.chip.step { color: var(--dash); border-color: var(--dash); }
+.chip.skipped { color: var(--skip); border-style: dashed; }
+h1 { font: 600 1.85em/1.12 var(--display); margin: 0; text-wrap: balance; }
+.purpose { margin: 0; padding: .45em .7em; border: 1px dashed var(--line); border-radius: .5em; color: var(--muted); font-size: .8em; }
+.purpose b { color: var(--fg); }
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: .9em; align-items: start; }
+.cols.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.col { min-height: 0; display: flex; flex-direction: column; gap: .55em; }
+.box { padding: .5em .75em; border-left: 4px solid; border-radius: 0 .55em .55em 0; }
+.box strong { display: block; font: 600 .62em var(--display); text-transform: uppercase; letter-spacing: .08em; margin-bottom: .2em; }
+.cue { font-size: 1.12em; border-color: var(--now); background: var(--now-soft); } .cue strong { color: var(--now); }
+.dash { border-color: var(--dash); background: var(--dash-soft); } .dash strong { color: var(--dash); }
+.app { border-color: var(--app); background: var(--app-soft); } .app strong { color: var(--app); }
+.app ol { margin: 0; padding-left: 1.3em; display: grid; gap: .25em; }
+.sec h2 { font: 600 .66em var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 .25em; }
+.sec ul { margin: 0; padding-left: 1.1em; display: grid; gap: .25em; }
+.sec.small { font-size: .82em; }
+.actions { display: flex; flex-wrap: wrap; gap: .3em; }
+.actions span { font-size: .78em; border: 1px solid var(--line); border-radius: .35em; padding: .05em .45em; background: var(--panel); }
+pre { margin: 0; font: .68em/1.45 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: .5em; padding: .5em .7em; white-space: pre-wrap; overflow: hidden; }
+.cmd p { margin: 0 0 .15em; font-size: .8em; color: var(--muted); }
+.live-prompt pre { border-color: var(--now); max-height: 9.5em; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.prompt-line { margin: 0; color: var(--muted); font-size: .8em; }
+.prompt-line code { font: .9em var(--mono); color: var(--fg); }
+.next { margin: 0; color: var(--muted); font-size: .78em; }
+.next b { color: var(--fg); }
+
+aside { min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: flex; flex-direction: column; }
+aside h2 { font: 600 11px var(--display); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; padding: 9px 10px 4px; }
+aside ol { list-style: none; margin: 0; padding: 2px 4px 6px; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; font-size: calc(13px * var(--a, 1)); }
+aside li { display: grid; grid-template-columns: 2.6em 1fr; gap: 6px; padding: .15em 6px; border-radius: 6px; line-height: 1.3; }
+aside li .t { font: .85em var(--mono); color: var(--muted); padding-top: .1em; }
+aside li.skip { color: var(--skip); }
+aside li.cur { background: var(--now-soft); }
+aside li.cur .t { color: var(--now); }
+aside li.has-dash span:last-child::after { content: " ·"; color: var(--dash); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Speaker notes<small>follows /stage · nothing to click here</small></div>
+  <span class="live" id="live">connecting…</span>
+  <span class="clock" id="clock" role="timer">00:00</span>
+  <span class="pace" id="pace">starts after the title slide</span>
+</header>
+<div class="wrap">
+  <article class="slide" id="slide" aria-live="polite"><h1>Waiting for /stage…</h1></article>
+  <aside aria-label="Run of show">
+    <h2 id="planTitle">Run of show</h2>
+    <ol id="index"></ol>
+  </aside>
+</div>
+<script src="/stage-chapters.js"></script>
+<script>
+// View only: everything on this page follows /stage (dashboard/follow.ts). Nothing here can be clicked or typed.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const mm = (m) => String(m).padStart(2, '0');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
+};
+const CH = window.STAGE_CHAPTERS || [];
+const PRES = window.STAGE_PRESENTER || {};
+const PURPOSE_ON = new Set(['title', 'about', 'signals']);
+let SLIDES = [];
+let cur = null;      // the slide on /stage
+let pageVersion = 0;
+const prompts = {};
+
+async function init() {
+  let plan = {};
+  try { plan = await (await fetch('/talk-plan.json')).json(); } catch {}
+  const P = plan.slides || {};
+  const planned = Object.keys(P).length > 0;
+  $('planTitle').textContent = planned ? `Run of show · ${plan.minutes ?? ''} min` : 'Run of show';
+  SLIDES = CH.map((c, i) => {
+    const p = P[c.id];
+    const next = CH.slice(i + 1).map((n) => PRES[n.id]?.min).find((m) => typeof m === 'number');
+    const acts = c.actions || [];
+    return {
+      i, id: c.id, part: c.part, nav: c.nav, step: c.step, title: c.title,
+      say: c.say || [], do: PRES[c.id]?.do || [], cmd: PRES[c.id]?.cmd || [], app: c.app || [],
+      builds: acts.some((a) => a[0] === 'load'),
+      actions: [
+        ...acts.map(([kind, label, arg]) => kind === 'link' ? `${label} ↗${arg === '/dashboard' ? ' (D)' : ''}` : kind === 'load' ? `${label} (L)` : kind === 'storm' ? 'Storm (S)' : kind === 'reset' ? 'Reset' : kind === 'clear-scores' ? 'Clear measurements' : label).filter(Boolean),
+        ...(c.step && acts.some((a) => a[0] === 'load') ? [`Copy step-${c.step} prompt (P)`] : []),
+      ],
+      skip: planned && !p,
+      from: planned ? (p ? p.from : null) : (PRES[c.id]?.min ?? null),
+      to: planned ? (p ? p.to : null) : (next ?? null),
+      cue: p?.cue || '', dash: p?.dash || '', livePrompt: Boolean(p?.prompt),
+    };
+  });
+  renderIndex();
+  poll();
+  setInterval(poll, 1000);
+}
+
+async function poll() {
+  try {
+    const now = await (await fetch('/now', { cache: 'no-store' })).json();
+    // A newer copy of this page on the server: reload, so this machine never needs a hand.
+    if (now.page && pageVersion && now.page !== pageVersion) { location.reload(); return; }
+    pageVersion = pageVersion || now.page;
+    const fresh = now.at && Date.now() - now.at < 120000; // background tabs report less often
+    $('live').textContent = !now.at ? 'waiting for /stage' : fresh ? `on slide ${mm(now.chapter)}` : 'slides quiet';
+    $('live').className = 'live ' + (now.at ? (fresh ? 'on' : 'lost') : '');
+    if (now.at && now.chapter !== cur && SLIDES[now.chapter]) {
+      cur = now.chapter;
+      autoTimer();
+      render();
+    }
+  } catch {
+    $('live').textContent = 'lost connection'; $('live').className = 'live lost';
+  }
+}
+
+// data-drop: the order sections disappear in when the slide still doesn't fit at the smallest text size.
+function render() {
+  const s = SLIDES[cur];
+  const when = s.from === null ? '' : s.to === null ? `min ${s.from}` : `min ${mm(s.from)}–${mm(s.to)}`;
+  const ul = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  const primary = [
+    s.cue ? `<div class="box cue"><strong>Do now</strong>${esc(s.cue)}</div>` : s.skip ? '<div class="box cue"><strong>Skipped</strong>Not in this plan: move on, or keep it for questions.</div>' : '',
+    s.dash ? `<div class="box dash"><strong>Dashboard tab</strong>${esc(s.dash)}</div>` : '',
+    s.app.length ? `<div class="box app"><strong>In the app · the chat on the slide, or localhost:4103</strong><ol>${s.app.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '',
+    s.step && s.livePrompt ? `<div class="sec live-prompt" id="promptBox" data-drop="5"><h2>Prompt · Copy step-${s.step} prompt (P) on the slide, paste into Claude Code</h2><pre>Loading…</pre></div>` : '',
+  ].filter(Boolean);
+  const secondary = [
+    s.say.length ? `<div class="sec"><h2>Say</h2>${ul(s.say)}</div>` : '',
+    s.step && s.builds && !s.livePrompt ? `<p class="prompt-line" data-drop="4">Prompt: <code>prompts/step-${s.step}.md</code> · <b>Copy step-${s.step} prompt (P)</b> on the slide if you live-code it.</p>` : '',
+    s.actions.length ? `<div class="sec small" data-drop="3"><h2>Buttons on this slide</h2><div class="actions">${s.actions.map((a) => `<span>${esc(a)}</span>`).join('')}</div></div>` : '',
+    s.do.length ? `<div class="sec small" data-drop="2"><h2>Presenter cues from the deck</h2>${ul(s.do)}</div>` : '',
+    s.cmd.length ? `<div class="sec small cmd" data-drop="1"><h2>Commands</h2>${s.cmd.map(([label, command]) => `<p>${esc(label)}</p><pre>${esc(command)}</pre>`).join('')}</div>` : '',
+  ].filter(Boolean);
+  const nxt = SLIDES.slice(cur + 1).find((x) => !x.skip);
+  const cols = primary.length && secondary.length
+    ? `<div class="cols"><div class="col">${primary.join('')}</div><div class="col">${secondary.join('')}</div></div>`
+    : `<div class="cols one"><div class="col">${[...primary, ...secondary].join('')}</div></div>`;
+  $('slide').innerHTML = `
+    <div class="meta">
+      <span>Slide ${mm(s.i)} · ${esc(s.part)}</span>
+      ${s.skip ? '<span class="chip skipped">Skipped in this plan</span>' : when ? `<span class="chip when">${when}</span>` : ''}
+      ${s.step ? `<span class="chip step">step ${s.step}</span>` : ''}
+    </div>
+    <h1>${esc(s.title)}</h1>
+    ${PURPOSE_ON.has(s.id) ? '<p class="purpose" data-drop="6"><b>The purpose, in one line:</b> A model isn’t an agent. The harness around it decides what wakes it, what it sees, what it may do, where the work runs, what it remembers and who hears about it. Today we build that harness, one part per step.</p>' : ''}
+    ${cols}
+    <p class="next" data-drop="7">${nxt ? `Next in the plan: <b>${esc(nxt.nav)}</b>${nxt.from !== null ? ` at min ${nxt.from}` : ''}` : 'Last slide'}</p>`;
+  if (s.step && s.livePrompt) showPrompt(s.step);
+  renderIndex();
+  fit();
+  tick();
+}
+
+// Shrink the text to a comfortable floor (15px), then drop sections by data-drop (lowest first), and only
+// then shrink further, so the cue, dashboard and app boxes stay readable at a glance on a small screen.
+const MAX_SCALE = 1.25, COMFORT_SCALE = 0.84, MIN_SCALE = 0.62, STEP = 0.03;
+function overflowing() {
+  const slide = $('slide');
+  if (slide.scrollHeight > slide.clientHeight + 1) return true;
+  const bottom = slide.getBoundingClientRect().bottom + 1;
+  return [...slide.querySelectorAll('.col > *, .next')].some((el) => !el.hidden && el.getBoundingClientRect().bottom > bottom);
+}
+function fit() {
+  const root = document.documentElement;
+  const slide = $('slide');
+  slide.querySelectorAll('[data-drop]').forEach((el) => (el.hidden = false));
+  let s = MAX_SCALE;
+  root.style.setProperty('--s', s);
+  const shrinkTo = (floor) => { while (overflowing() && s > floor) { s = Math.round((s - STEP) * 100) / 100; root.style.setProperty('--s', s); } };
+  shrinkTo(COMFORT_SCALE);
+  const drops = [...slide.querySelectorAll('[data-drop]')].sort((a, b) => Number(a.dataset.drop) - Number(b.dataset.drop));
+  for (const el of drops) { if (!overflowing()) break; el.hidden = true; }
+  shrinkTo(MIN_SCALE);
+  fitIndex();
+}
+function fitIndex() {
+  const ol = $('index');
+  let a = 1;
+  ol.style.setProperty('--a', a);
+  while (ol.scrollHeight > ol.clientHeight + 1 && a > 0.6) { a -= 0.05; ol.style.setProperty('--a', a); }
+}
+addEventListener('resize', () => { if (cur !== null) fit(); else fitIndex(); });
+
+function renderIndex() {
+  $('index').innerHTML = SLIDES.map((x) => (x.skip && x.i !== cur) ? '' :
+    `<li class="${[x.skip ? 'skip' : '', x.i === cur ? 'cur' : '', x.dash ? 'has-dash' : ''].join(' ')}" ${x.i === cur ? 'aria-current="true"' : ''}><span class="t">${x.skip ? 'skip' : x.from === null ? '' : mm(x.from)}</span><span>${esc(x.nav)}</span></li>`).join('');
+  fitIndex();
+}
+
+async function showPrompt(stepNo) {
+  if (prompts[stepNo] === undefined) {
+    try { prompts[stepNo] = (await (await fetch(`/prompt?step=${stepNo}`)).json()).text || ''; } catch { prompts[stepNo] = ''; }
+  }
+  const box = $('promptBox');
+  if (!box || SLIDES[cur].step !== stepNo) return;
+  if (!prompts[stepNo]) { box.remove(); fit(); return; }
+  box.querySelector('pre').textContent = prompts[stepNo];
+  fit();
+}
+
+// Talk timer: starts the first time /stage leaves the title slide, resets when it is back on the title.
+let started = Number(store.get('fn-start')) || 0;
+function autoTimer() {
+  if (cur === 0) { started = 0; store.set('fn-start', null); }
+  else if (!started) { started = Date.now(); store.set('fn-start', String(started)); }
+}
+function tick() {
+  const ms = started ? Date.now() - started : 0;
+  $('clock').textContent = `${mm(Math.floor(ms / 60000))}:${mm(Math.floor(ms / 1000) % 60)}`;
+  const s = SLIDES[cur]; const pace = $('pace');
+  if (!started || !s) { pace.textContent = 'starts after the title slide'; pace.className = 'pace'; return; }
+  if (s.from === null || s.skip) { pace.textContent = 'off plan'; pace.className = 'pace'; return; }
+  const min = ms / 60000; const end = s.to ?? s.from + 2;
+  if (min - end > 0.5) { pace.textContent = `${Math.ceil(min - end)} min behind`; pace.className = 'pace late'; }
+  else if (s.from - min > 1) { pace.textContent = `${Math.floor(s.from - min)} min ahead`; pace.className = 'pace'; }
+  else { pace.textContent = 'on time'; pace.className = 'pace'; }
+}
+setInterval(tick, 1000);
+init();
+</script>
+</body>
+</html>

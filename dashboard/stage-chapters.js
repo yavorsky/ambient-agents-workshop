@@ -326,6 +326,11 @@ export function languageModel(id: string): LanguageModel {
   },
   {
     id: 'chat', part: 'Build', nav: 'The agent: chat', step: 1,
+    app: [
+      "Ask: “What open issues and PRs do we have?” Open the tool call: that is what the model read.",
+      "Ask: “Load the fix-ci skill: what would you do when CI breaks?”",
+      "Say: “Watch for PRs about cats.” It saves the watch; nothing listens yet.",
+    ],
     eyebrow: 'Step 1 · a regular agent first',
     title: 'An agent is a model, tools and a loop',
     lede: 'Before it can work while you don’t, it has to work while you do. A chat agent: you type, it calls tools until it knows enough, then answers. It can read the repo, GitHub and its own skills. This conversation is the main thread: from the next step on, the agent will also write into it on its own.',
@@ -535,6 +540,11 @@ function inside(path: string): string {
   },
   {
     id: 'github', part: 'Build', nav: 'GitHub signals', step: 2,
+    app: [
+      "Click Signed issue, CI failed, PR opened: each shows under Events as “heard it; no pipeline yet”.",
+      "Click Forged signature: 401, nothing arrives.",
+      "Ask the room to open an issue on github.com/yavorsky/ambient-agents-workshop. The live agent answers it; you show the replies at the end.",
+    ],
     eyebrow: 'Step 2 · ears: GitHub calls you, or you ask',
     title: 'Signals in: webhooks, and polling as a fallback',
     lede: 'Two ways to hear GitHub. A webhook: GitHub posts every issue, PR, comment and CI run to a URL the moment it happens, signed with a shared secret. Polling: the agent asks every few seconds what is new. Either way it becomes the same event. For now the agent only records what it hears; the pipeline comes next.',
@@ -578,6 +588,10 @@ function inside(path: string): string {
   },
   {
     id: 'v0', part: 'Build', nav: 'Watches, then break it', step: 3,
+    app: [
+      "Cat PR: one event, one run, one report in the thread. Looks fine.",
+      "Storm: the thread floods with a report for everything. Point at max workers.",
+    ],
     eyebrow: 'Step 3 · from chat to ambient',
     title: 'Watch for this, and tell me in the thread',
     lede: 'This is the step that makes it ambient. You tell it once what you care about: “watch for PRs about cats”. From then on events start its turns instead of you, and what it does lands in the same thread you chat in. The obvious wiring runs on every event and reports every result. With one event it looks fine. Then we replay a recorded busy hour: 60 events in ten seconds, and your conversation drowns.',
@@ -605,7 +619,7 @@ e('ci-9001', 'ci_failed', 'ci:main', 'github-actions', 'CI failed on main: test 
       'Bots, edits, “+1” and the agent’s own replies each cost a run.',
       'Every result lands in your thread, watched or not. Evals: 0 of 6.',
     ],
-    actions: [['load', 'Load step-3', 3], ['link', 'Diff step-2 → step-3', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-2...step-3'], ['trigger', 'Cat PR', 'cat-pr'], ['storm'], ['trigger', '+1 comment', 'reaction'], ['trigger', 'Bot comment', 'bot-comment'], ['trigger', 'Own comment', 'self-echo'], ['reset']],
+    actions: [['load', 'Load step-3', 3], ['link', 'Diff step-2 → step-3', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-2...step-3'], ['link', 'Open the dashboard', '/dashboard'], ['trigger', 'Cat PR', 'cat-pr'], ['storm'], ['trigger', '+1 comment', 'reaction'], ['trigger', 'Bot comment', 'bot-comment'], ['trigger', 'Own comment', 'self-echo'], ['reset']],
     caption: 'Watch the thread on the right and the worker’s “max at once”. Every other box is a stub that lets everything through, including what you never asked to watch.',
     say: [
       'In the thread: “Watch for PRs about cats.” Then Cat PR: one event, one report in the thread. Looks fine.',
@@ -679,6 +693,11 @@ timerResult = s.timersFired > 0 || 'red CI never booked a check-back';` },
   },
   {
     id: 'gate', part: 'Build', nav: 'Filter and gate', step: 4,
+    app: [
+      "Storm: the thread gets CI, issues and the cat PR, nothing else.",
+      "In Events, open an ignored event and read its reason aloud: “no watch matches”, with the probability.",
+      "Other PR: ignored. Cat PR: reported, with its watch.",
+    ],
     eyebrow: 'Step 4 · fixes 1 and 2',
     title: 'Most events need no thinking',
     lede: 'Fix 1 drops the obvious noise in plain code. Fix 2 decides the rest as a cascade: a decision model answers typed questions about every event in milliseconds, and only the events it is unsure about go to an LLM. The same call checks the event against your watches: real work that matches no watch is not your business, so it never reaches the thread.',
@@ -736,7 +755,7 @@ const { object } = await generateObject({
       'Watches: one yes/no question each. No match, no report.',
       'Evals: <b>noise</b> and <b>cost</b> pass, 2 of 6.',
     ],
-    actions: [['load', 'Load step-4', 4], ['link', 'Diff step-3 → step-4', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-3...step-4'], ['storm'], ['trigger', 'Cat PR', 'cat-pr'], ['trigger', 'Other PR', 'pr-opened'], ['trigger', '+1 comment', 'reaction'], ['trigger', 'New issue', 'new-issue'], ['reset']],
+    actions: [['load', 'Load step-4', 4], ['link', 'Diff step-3 → step-4', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-3...step-4'], ['link', 'Open the dashboard', '/dashboard'], ['storm'], ['trigger', 'Cat PR', 'cat-pr'], ['trigger', 'Other PR', 'pr-opened'], ['trigger', '+1 comment', 'reaction'], ['trigger', 'New issue', 'new-issue'], ['reset']],
     caption: 'Grey dots stop at the prefilter, amber dots are ignored by the gate (noise, or no watch). Only the rest reach a worker and the thread.',
     say: [
       'Cheapest fix first: plain code removes the obvious noise for free.',
@@ -778,6 +797,9 @@ const { object } = await generateObject({
   },
   {
     id: 'inbox', part: 'Build', nav: 'Coalesce', step: 5,
+    app: [
+      "Click CI fails three times: one run, and one CI entry in the thread that updates.",
+    ],
     eyebrow: 'Step 5 · fix 3',
     title: 'One problem, one piece of work',
     lede: 'The same red build arrives seven times. The inbox keys work by subject, merges what arrives while a worker is busy on it, and treats the same news within five minutes as the same news. The thread does the same: one entry per subject that updates, not a new message for every run.',
@@ -834,6 +856,10 @@ const { object } = await generateObject({
   },
   {
     id: 'policy', part: 'Build', nav: 'Sessions, ask vs act', step: 6,
+    app: [
+      "Cat PR: the review asks “Merge?” in the thread, with Yes and No.",
+      "Click Yes: the answer comes back as an event and the entry updates to “Done, as you approved”.",
+    ],
     eyebrow: 'Step 6 · fixes 4 and 5',
     title: 'Fewer workers, fewer pings',
     lede: 'Fix 4 keeps one long-lived session per signal (CI, issues, PRs): runs queue instead of crowding, and the agent remembers yesterday. Fix 5 decides how loud to be from two questions: can it be undone, and how sure is the agent?',
@@ -877,7 +903,7 @@ const { object } = await generateObject({
       'An ask waits in the thread; your Yes comes back in as an event.',
       'Evals: <b>sessions</b> and <b>pings</b> pass, 5 of 6.',
     ],
-    actions: [['load', 'Load step-6', 6], ['link', 'Diff step-5 → step-6', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-5...step-6'], ['storm'], ['trigger', 'Cat PR', 'cat-pr'], ['reset']],
+    actions: [['load', 'Load step-6', 6], ['link', 'Diff step-5 → step-6', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-5...step-6'], ['link', 'Open the dashboard', '/dashboard'], ['storm'], ['trigger', 'Cat PR', 'cat-pr'], ['reset']],
     caption: 'Drafts and asks ping you; asks come with Yes and No. Quiet work on something you watch is a line in the thread, without a ping. Everything else waits for the 09:00 digest.',
     say: [
       'Sessions: the CI worker remembers the last red build.',
@@ -1047,6 +1073,11 @@ const { object } = await generateObject({
   },
   {
     id: 'timers', part: 'Build', nav: 'Timers', step: 7,
+    app: [
+      "Ask: “Remind me in 1 minute to check GitHub issues.” Open the remind call. Keep talking: “⏰ Reminder” lands in the thread a minute later (or press +10 min).",
+      "CI fails, then +10 min: the agent’s own check-back comes back as an event.",
+      "09:00 digest: what the policy held arrives as one message.",
+    ],
     eyebrow: 'Step 7 · timers are signals too',
     title: 'The agent books its own check-backs',
     lede: "Two kinds of alarm clock, one mechanism. The agent books its own wakeups (“CI is still red, look again in ten minutes”), and you book reminders in the chat (“remind me in 30 minutes to review the cat PR”). Both are a row in SQLite with a time and a reason; a heartbeat checks every second, and whatever is due comes back as an event.",
@@ -1138,7 +1169,7 @@ due(): AgentEvent[] {
       'The clock is simulated: jump instead of waiting.',
       'Evals: <b>timers</b> passes, 6 of 6.',
     ],
-    actions: [['load', 'Load step-7', 7], ['link', 'Diff step-6 → step-7', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-6...step-7'], ['trigger', 'CI fails', 'ci-failed'], ['clock', '+10 min', 10], ['jump', '09:00 digest', '09:00'], ['storm'], ['reset']],
+    actions: [['load', 'Load step-7', 7], ['link', 'Diff step-6 → step-7', 'https://github.com/yavorsky/ambient-agents-workshop/compare/step-6...step-7'], ['link', 'Open the dashboard', '/dashboard'], ['trigger', 'CI fails', 'ci-failed'], ['clock', '+10 min', 10], ['jump', '09:00 digest', '09:00'], ['storm'], ['reset']],
     caption: 'Green dots are wakeups the agent booked for itself, coming back in at the start.',
     say: [
       'The agent drafted a fix and asked to be woken in 10 minutes. Jump the clock.',
@@ -1149,6 +1180,10 @@ due(): AgentEvent[] {
 
   {
     id: 'memory', part: 'Build', nav: 'Memory', step: 8,
+    app: [
+      "Storm, then ask: “What happened while I was away?” Open the memory_read call: one file, not 60 events.",
+      "Ask: “Ping me at most twice a day.” Show preferences.md in the memory panel.",
+    ],
     eyebrow: 'Step 8 · memory as files',
     title: 'A thread that knows what happened',
     lede: 'The agent worked all night and reported into the thread; now you ask it what happened. The model doesn’t carry every report in its context. Each run leaves one line in a Markdown file, the chat sees only an index of those files, and reads the one it needs. What you tell it goes into a file too, and the policy obeys that file.',
@@ -1392,6 +1427,9 @@ tools: { ...repoTools, ...memoryTools(memory) },   // memory_read, memory_write,
   },
   {
     id: 'blueprint', part: 'Wrap', nav: 'Blueprint + Q&A', step: null,
+    app: [
+      "Open github.com/yavorsky/ambient-agents-workshop/issues: show the live agent’s replies to the issues the room opened.",
+    ],
     eyebrow: 'Blueprint · take it home',
     title: 'Build your own: eight questions',
     lede: 'The code is small on purpose. What carries over to your product are the answers to these questions; the workshop repo answers each one in a single file.',

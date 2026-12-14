@@ -5,6 +5,7 @@ import { config } from '../src/config.ts';
 import { liveInstances } from '../src/registry.ts';
 import { questionsSchema } from '../src/decision.ts';
 import * as decisions from './decisions.ts';
+import * as follow from './follow.ts';
 import * as stage from './stage.ts';
 import * as webhooks from './webhooks.ts';
 import { inspect } from './db.ts';
@@ -63,6 +64,14 @@ async function decideRoute(req: IncomingMessage, res: ServerResponse, path: stri
 async function stageRoute(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   const post = req.method === 'POST';
   if (!post && path === '/api/stage') return json(res, 200, await stage.status());
+  if (post && path === '/api/stage/now') {
+    const { chapter, ref } = await body(req);
+    try {
+      return json(res, 200, follow.setNow(chapter, ref));
+    } catch (error) {
+      return json(res, 400, { error: error instanceof Error ? error.message : String(error) });
+    }
+  }
   if (post && path === '/api/stage/load') {
     const { step } = await body(req);
     if (!stage.isStep(step)) return json(res, 400, { error: 'step must be 0..8' });
@@ -218,3 +227,6 @@ createServer(async (req, res) => {
   json(res, 404, { error: 'not found' });
   // Localhost only: the stage moves worktrees, and instances read files for /api/replay.
 }).listen(port, '127.0.0.1', () => console.log(`workshop on http://localhost:${port}  (/stage, /presenter, /dashboard, /decisions)`));
+
+// Speaker notes on a second machine (dashboard/follow.ts): a separate, read-only listener, off by default.
+if (process.env.FOLLOW_PORT) follow.startFollow(Number(process.env.FOLLOW_PORT), process.env.FOLLOW_HOST ?? '0.0.0.0');
