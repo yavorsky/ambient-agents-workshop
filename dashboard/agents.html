@@ -474,7 +474,7 @@ function initAudio() {
   master.connect(comp).connect(ctx.destination);
   analyser = ctx.createAnalyser(); analyser.fftSize = 512; analyser.smoothingTimeConstant = 0.75;
   comp.connect(analyser);
-  // The launch-video skill records the soundtrack from here (MediaRecorder on this stream).
+  // The demo-video skill records the soundtrack from here (MediaRecorder on this stream).
   window.__audioTap = ctx.createMediaStreamDestination();
   comp.connect(window.__audioTap);
   // Shared effects: a long reverb and a dotted-eighth delay that feeds it.

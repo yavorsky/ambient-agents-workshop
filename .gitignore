@@ -13,6 +13,8 @@ memory/subjects/
 *.bak
 *.bak.ruler-generated
 
-# launch-video skill output
+# demo-video skill output
 video/raw/
 video/segments/
+video/music/
+video/*.timeline.json

@@ -199,7 +199,7 @@ OpenCode with `pnpm ruler`.
 | `pr-description` | Title and description from the real diff: why, what, how it was checked, what was not |
 | `babysit` | Watches a PR's CI, fixes what it broke, reruns flakes once, rebases, stops when it is mergeable |
 | `add-signal` | Adds a new event source or signal end to end, with an eval that proves it |
-| `launch-video` | Records a demo video of the real UI with captions and the dashboard's music |
+| `demo-video` | Records a demo video of the real UI with captions and the dashboard's music; optional karaoke mode sings generated lyrics over it |
 
 ## Where things are
 

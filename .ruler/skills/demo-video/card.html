@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Title card</title>
+<!-- record.mjs's card(title, sub, { eyebrow }) opens this page with ?eyebrow=…&title=…&sub=… and records it live:
+     two slow glows over a faint grid, then the eyebrow, each title line (one per "\n", the last in the gradient) and
+     the sub line rise in, staggered, and a light sweep crosses at the end. About 2.5 s until everything has landed. -->
+<style>
+  :root { --bg: #0a0a0b; --fg: #ededef; --muted: #8f8f98; --primary: #7c6cff; --info: #5ab4ff;
+    --sans: Inter, "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font-family: var(--sans); }
+  .glow { position: absolute; border-radius: 50%; filter: blur(130px); opacity: .5; }
+  .g1 { width: 56vw; height: 56vw; background: var(--primary); left: -14vw; top: -30vw; animation: drift1 9s ease-in-out both; }
+  .g2 { width: 48vw; height: 48vw; background: var(--info); right: -16vw; bottom: -30vw; opacity: .32; animation: drift2 9s ease-in-out both; }
+  @keyframes drift1 { from { transform: translate(-6vw, -3vw) scale(.92); } to { transform: translate(8vw, 5vw) scale(1.08); } }
+  @keyframes drift2 { from { transform: translate(7vw, 4vw) scale(1.04); } to { transform: translate(-8vw, -3vw) scale(.92); } }
+  .grid { position: absolute; inset: 0; opacity: .06;
+    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 64px 64px; mask-image: radial-gradient(ellipse at center, #000 15%, transparent 68%); }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 8vw; }
+  .eyebrow { font: 500 24px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--primary);
+    padding: 10px 22px; border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); border-radius: 999px;
+    background: color-mix(in srgb, var(--primary) 12%, transparent); margin-bottom: 44px; }
+  h1 { font-size: 104px; font-weight: 650; line-height: 1.06; letter-spacing: -.035em; text-wrap: balance; }
+  .grad { background: linear-gradient(90deg, #a99dff, var(--info) 55%, #ffffff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 36px; font-weight: 400; letter-spacing: -.01em; color: var(--muted); margin-top: 34px; text-wrap: balance; }
+  .in { opacity: 0; animation: rise .9s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(36px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+  .sweep { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .08) 50%, transparent 65%);
+    transform: translateX(-100%); animation: sweep 2.2s ease-in-out both; }
+  @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .in, .glow, .sweep { animation: none; opacity: 1; } .sweep { display: none; } }
+</style>
+</head>
+<body>
+<div class="glow g1"></div><div class="glow g2"></div><div class="grid"></div>
+<div class="center" id="card"></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  let delay = 0.3;
+  const step = (html, cls, gap) => {
+    const out = `<div class="${cls} in" style="animation-delay:${delay.toFixed(2)}s">${html}</div>`;
+    delay += gap;
+    return out;
+  };
+  const lines = (p.get('title') ?? '').split('\n').filter(Boolean).slice(0, 3);
+  let html = p.get('eyebrow') ? step(esc(p.get('eyebrow')), 'eyebrow', 0.45) : '';
+  html += `<h1>${lines.map((l, i) => step(esc(l), i === lines.length - 1 && lines.length > 1 ? 'grad' : '', 0.55)).join('')}</h1>`;
+  if (p.get('sub')) html += step(esc(p.get('sub')), 'sub', 0.3);
+  document.getElementById('card').innerHTML = html;
+  document.body.insertAdjacentHTML('beforeend', `<div class="sweep" style="animation-delay:${delay.toFixed(2)}s"></div>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Karaoke lyrics</title>
+<!-- karaoke.mjs renders this page frame by frame (transparent) and lays it over the video. Each line is two identical
+     pills: the dim one with the words still to sing, and the lit one on top, clipped to what has been sung so far. -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
+  .line { position: absolute; left: 50%; display: none; white-space: nowrap;
+    font: 600 40px/1.25 Inter, system-ui, sans-serif; letter-spacing: -.01em; }
+  .pill { display: flex; align-items: center; gap: 18px; padding: 16px 36px 16px 28px; border-radius: 999px;
+    background: rgba(10, 10, 12, .88); border: 1px solid rgba(124, 108, 255, .45);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, .45); color: rgba(255, 255, 255, .62); }
+  .pill svg { width: 32px; height: 32px; flex: none; color: #7c6cff; }
+  .pill.lit { position: absolute; inset: 0; background: transparent; border-color: transparent; box-shadow: none; }
+  .pill.lit svg { visibility: hidden; }
+  .pill.lit .words { background: linear-gradient(90deg, #9d90ff, #d9d3ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+</style>
+</head>
+<body>
+<script>
+  const NOTE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>';
+  const SHADOW = 48; // px around the pills that their shadow can reach
+  const RISE = 14;   // keep in step with lib.mjs
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let lines = [];
+
+  // offset: { top } or { bottom } in px; each line may carry dx/dy. Returns every line's word extents (px from its left
+  // edge, where the wipe starts) and the band of the page that can change, which karaoke.mjs screenshots.
+  window.setup = async ({ texts, offset }) => {
+    document.body.innerHTML = '';
+    lines = texts.map(({ text, dx = 0, dy = 0 }) => {
+      const words = text.split(/\s+/).filter(Boolean).map((w) => `<span data-w>${esc(w)}</span>`).join(' ');
+      const el = document.createElement('div');
+      el.className = 'line';
+      el.innerHTML = `<div class="pill">${NOTE}<span class="words">${words}</span></div><div class="pill lit">${NOTE}<span class="words">${words}</span></div>`;
+      Object.assign(el.style, offset.top !== undefined ? { top: `${offset.top}px` } : { bottom: `${offset.bottom}px` });
+      el.dataset.dx = dx;
+      el.dataset.dy = dy;
+      document.body.append(el);
+      return el;
+    });
+    await document.fonts.ready;
+    let y0 = 1080;
+    let y1 = 0;
+    const boxes = lines.map((el) => {
+      el.style.display = 'block';
+      el.style.transform = `translate(calc(-50% + ${el.dataset.dx}px), ${el.dataset.dy}px)`;
+      const r = el.getBoundingClientRect();
+      y0 = Math.min(y0, r.top);
+      y1 = Math.max(y1, r.bottom + RISE);
+      const words = [...el.querySelector('.pill').querySelectorAll('[data-w]')].map((w) => {
+        const b = w.getBoundingClientRect();
+        return [b.left - r.left, b.right - r.left];
+      });
+      el.style.display = 'none';
+      return words;
+    });
+    const top = Math.max(0, Math.floor((y0 - SHADOW) / 2) * 2);
+    const bottom = Math.min(1080, Math.ceil((y1 + SHADOW) / 2) * 2);
+    return { boxes, clip: { x: 0, y: top, width: 1920, height: bottom - top } };
+  };
+
+  // states: [{ i, alpha, dy, wipe }] for the lines on screen at this frame (lib.mjs frameState).
+  window.draw = (states) => {
+    const on = new Map(states.map((s) => [s.i, s]));
+    lines.forEach((el, i) => {
+      const s = on.get(i);
+      if (!s) return void (el.style.display = 'none');
+      el.style.display = 'block';
+      el.style.opacity = s.alpha;
+      el.style.transform = `translate(calc(-50% + ${el.dataset.dx}px), ${Number(el.dataset.dy) + s.dy}px)`;
+      el.querySelector('.lit').style.clipPath = `inset(0 calc(100% - ${s.wipe}px) 0 0)`;
+    });
+  };
+</script>
+</body>
+</html>
