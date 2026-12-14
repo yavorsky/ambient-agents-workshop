@@ -4,6 +4,12 @@
 > its own. It watches a GitHub repo and a clock, decides what is worth doing, does it, and bothers you only when
 > it should. Nine git tags, eight prompts, six evals that turn green one by one.
 
+https://github.com/user-attachments/assets/9bf796fd-4192-4b53-a0e3-250290f8448c
+
+*Chaos vs calm: the same storm of sixty simulated events hits the agent before the fixes (left: a worker for
+nearly every event) and after them (right: filtered, gated and batched into a few). Recorded with the
+[`demo-video`](.ruler/skills/demo-video) skill.*
+
 ```
 you ─▶ chat ─▶ agent (model + tools + loop)                                        step 1
 github ─▶ webhook / poll ─▶ one event shape                                         step 2
